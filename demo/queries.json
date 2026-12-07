@@ -1,0 +1,200 @@
+[
+  {
+    "query": "difference between DFA and NFA",
+    "relevant": [
+      [
+        "automata.pdf",
+        1
+      ]
+    ]
+  },
+  {
+    "query": "convert NFA to DFA with epsilon closure",
+    "relevant": [
+      [
+        "automata.pdf",
+        2
+      ]
+    ]
+  },
+  {
+    "query": "how does repeating a middle piece affect a language",
+    "relevant": [
+      [
+        "automata.pdf",
+        3
+      ]
+    ]
+  },
+  {
+    "query": "what is in a postings list",
+    "relevant": [
+      [
+        "retrieval.pdf",
+        1
+      ]
+    ]
+  },
+  {
+    "query": "why does repeating a term give diminishing returns",
+    "relevant": [
+      [
+        "retrieval.pdf",
+        2
+      ]
+    ]
+  },
+  {
+    "query": "measure position of first relevant result",
+    "relevant": [
+      [
+        "retrieval.pdf",
+        3
+      ]
+    ]
+  },
+  {
+    "query": "difference between semantics and pragmatics",
+    "relevant": [
+      [
+        "language.pdf",
+        1
+      ]
+    ]
+  },
+  {
+    "query": "how does context turn a question into a request",
+    "relevant": [
+      [
+        "language.pdf",
+        1
+      ]
+    ]
+  },
+  {
+    "query": "disambiguate the meaning of bank",
+    "relevant": [
+      [
+        "language.pdf",
+        2
+      ]
+    ]
+  },
+  {
+    "query": "how do surrounding words resolve ambiguity",
+    "relevant": [
+      [
+        "language.pdf",
+        2
+      ]
+    ]
+  },
+  {
+    "query": "how do I tell whether book is a noun or verb",
+    "relevant": [
+      [
+        "language.pdf",
+        3
+      ]
+    ]
+  },
+  {
+    "query": "label each token with a grammatical category",
+    "relevant": [
+      [
+        "language.pdf",
+        3
+      ]
+    ]
+  },
+  {
+    "query": "why do embeddings use contextual similarity",
+    "relevant": [
+      [
+        "language.pdf",
+        4
+      ]
+    ]
+  },
+  {
+    "query": "represent a word as a vector",
+    "relevant": [
+      [
+        "language.pdf",
+        4
+      ]
+    ]
+  },
+  {
+    "query": "log-linear model for expected cell counts",
+    "relevant": [
+      [
+        "statistics.pdf",
+        1
+      ]
+    ]
+  },
+  {
+    "query": "which terms remain under mutual independence",
+    "relevant": [
+      [
+        "statistics.pdf",
+        1
+      ]
+    ]
+  },
+  {
+    "query": "interpret an exponentiated coefficient as odds",
+    "relevant": [
+      [
+        "statistics.pdf",
+        2
+      ]
+    ]
+  },
+  {
+    "query": "how to predict a yes or no outcome",
+    "relevant": [
+      [
+        "statistics.pdf",
+        2
+      ]
+    ]
+  },
+  {
+    "query": "compare nested models using a chi square test",
+    "relevant": [
+      [
+        "statistics.pdf",
+        3
+      ]
+    ]
+  },
+  {
+    "query": "degrees of freedom for a likelihood ratio",
+    "relevant": [
+      [
+        "statistics.pdf",
+        3
+      ]
+    ]
+  },
+  {
+    "query": "why rotate the held out fold",
+    "relevant": [
+      [
+        "statistics.pdf",
+        4
+      ]
+    ]
+  },
+  {
+    "query": "estimate performance on unseen data",
+    "relevant": [
+      [
+        "statistics.pdf",
+        4
+      ]
+    ]
+  }
+]

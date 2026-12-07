@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture PDF Search</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f5f7f4; color: #21302a; font: 1rem/1.55 system-ui, sans-serif; }
+  main { width: min(860px, calc(100% - 2rem)); margin: 3rem auto; }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; letter-spacing: -.04em; margin-bottom: .6rem; }
+  h2 { font-size: 1.2rem; margin: 0 0 .75rem; }
+  section, article { background: white; border: 1px solid #d5dfd8; border-radius: 14px; padding: 1.25rem; margin-top: 1rem; }
+  .row { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+  .field { flex: 1 1 240px; }
+  label { display: block; font-weight: 650; margin-bottom: .3rem; }
+  input, select, button { font: inherit; border-radius: 7px; border: 1px solid #81998a; padding: .55rem .75rem; background: white; color: inherit; }
+  input { width: 100%; }
+  button { cursor: pointer; }
+  button[type=submit] { background: #205a40; border-color: #205a40; color: white; }
+  button:disabled { opacity: .55; cursor: wait; }
+  #documents { margin-bottom: 0; overflow-wrap: anywhere; }
+  #uploadStatus { margin-bottom: 0; white-space: pre-line; }
+  article p { margin: .4rem 0 0; overflow-wrap: anywhere; }
+  article strong { color: #205a40; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lecture PDF Search</h1>
+  <p>Find relevant passages across your course materials and see which page each one came from.</p>
+  <section>
+    <h2>Course PDFs</h2>
+    <form id="upload" class="row">
+      <div class="field">
+        <label for="files">Choose PDFs</label>
+        <input id="files" type="file" accept=".pdf,application/pdf" multiple required>
+      </div>
+      <button type="submit">Index PDFs</button>
+      <button id="clear" type="button">Clear PDFs</button>
+    </form>
+    <p id="uploadStatus" role="status"></p>
+    <ul id="documents"></ul>
+  </section>
+  <section>
+    <form id="search" class="row">
+      <div class="field">
+        <label for="query">Search your course materials</label>
+        <input id="query" type="search" placeholder="e.g. difference between DFA and NFA" required>
+      </div>
+      <div>
+        <label for="method">Ranking</label>
+        <select id="method"><option value="bm25">BM25</option><option value="tfidf">TF-IDF</option></select>
+      </div>
+      <button type="submit">Search</button>
+    </form>
+  </section>
+  <p id="searchStatus" role="status"></p>
+  <div id="results"></div>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const upload = byId("upload");
+const clear = byId("clear");
+const uploadButton = upload.querySelector("button[type=submit]");
+const searchForm = byId("search");
+const searchButton = searchForm.querySelector("button");
+const results = byId("results");
+const uploadStatus = byId("uploadStatus");
+const searchStatus = byId("searchStatus");
+
+async function request(url, options) {
+  const response = await fetch(url, options);
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error);
+  }
+  return data;
+}
+
+function showDocuments(names) {
+  const list = byId("documents");
+  list.replaceChildren();
+  for (const name of names) {
+    const item = document.createElement("li");
+    item.textContent = name;
+    list.append(item);
+  }
+}
+
+upload.addEventListener("submit", async event => {
+  event.preventDefault();
+  const files = Array.from(byId("files").files);
+  uploadButton.disabled = true;
+  clear.disabled = true;
+  searchButton.disabled = true;
+  results.replaceChildren();
+  searchStatus.textContent = "";
+  const messages = [];
+  for (const file of files) {
+    uploadStatus.textContent = "Indexing " + file.name + "…";
+    try {
+      const data = await request("/upload?name=" + encodeURIComponent(file.name), {
+        method: "POST",
+        body: file
+      });
+      showDocuments(data.documents);
+      messages.push(file.name + " · " + data.passages + " passages");
+    } catch (error) {
+      messages.push(file.name + " · " + error.message);
+    }
+  }
+  uploadStatus.textContent = messages.join("\n");
+  upload.reset();
+  uploadButton.disabled = false;
+  clear.disabled = false;
+  searchButton.disabled = false;
+});
+
+clear.addEventListener("click", async () => {
+  clear.disabled = true;
+  uploadButton.disabled = true;
+  searchButton.disabled = true;
+  try {
+    const data = await request("/clear", {method: "POST"});
+    showDocuments(data.documents);
+    results.replaceChildren();
+    searchStatus.textContent = "";
+    uploadStatus.textContent = "PDF index cleared.";
+  } catch (error) {
+    uploadStatus.textContent = error.message;
+  } finally {
+    clear.disabled = false;
+    uploadButton.disabled = false;
+    searchButton.disabled = false;
+  }
+});
+
+searchForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const query = byId("query").value.trim();
+  results.replaceChildren();
+  if (!query) {
+    searchStatus.textContent = "Enter a search query.";
+    return;
+  }
+  uploadButton.disabled = true;
+  clear.disabled = true;
+  searchButton.disabled = true;
+  searchStatus.textContent = "Searching…";
+  const params = new URLSearchParams({q: query, method: byId("method").value});
+  try {
+    const data = await request("/search?" + params);
+    searchStatus.textContent = data.results.length
+      ? "Showing " + data.results.length + (data.results.length === 1 ? " passage" : " passages")
+      : "No matching passages. Add PDFs or try a different query.";
+    for (const result of data.results) {
+      const card = document.createElement("article");
+      const source = document.createElement("strong");
+      source.textContent = result.document + " · Page " + result.page;
+      const passage = document.createElement("p");
+      passage.textContent = result.text;
+      card.append(source, passage);
+      results.append(card);
+    }
+  } catch (error) {
+    searchStatus.textContent = error.message;
+  } finally {
+    uploadButton.disabled = false;
+    clear.disabled = false;
+    searchButton.disabled = false;
+  }
+});
+
+request("/library").then(data => showDocuments(data.documents)).catch(error => {
+  uploadStatus.textContent = error.message;
+});
+</script>
+</body>
+</html>
