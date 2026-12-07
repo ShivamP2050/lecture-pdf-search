@@ -23,13 +23,49 @@ The index lives in memory and is cleared when the server stops. Uploads are limi
 - `SearchIndex` stores an inverted index of term frequencies. BM25 uses k1 = 1.5 and b = 0.75. The TF-IDF baseline uses logarithmic term frequency, smoothed inverse document frequency, and cosine similarity. The interface returns up to ten matching passages.
 - `app.py` serves the local HTTP endpoints and keeps the shared in-memory index. `index.html` provides PDF upload, ranking selection, and passage browsing without a frontend build step.
 
-## Evaluate
+## Evaluate search quality
 
-```sh
-python evaluate.py
-python evaluate.py --pdf-dir path/to/pdfs --queries path/to/queries.json
+`evaluate.py` compares how well BM25 and TF-IDF rank relevant PDF pages. It uses the same search code as the web app and runs independently of `app.py`.
+
+### Run the evaluation
+
+From the project folder, run `python evaluate.py`. The script indexes the four sample PDFs in `demo/` and runs the 22 study questions in `demo/queries.json` using both ranking methods. Each question has one or more labeled relevant pages, identified by filename and PDF page number.
+
+For each query, the script retrieves up to ten passages. If multiple passages come from the same PDF page, it keeps the highest-ranked one for evaluation. It then records the rank of the first labeled page. Page numbers start at 1.
+
+### Worked example
+
+Consider the query `convert NFA to DFA with epsilon closure`. The labeled page is `automata.pdf`, page 2, which explains subset construction. Both methods returned that page first, so the query counted as a hit for both Hit@1 and Hit@3 and earned a reciprocal rank of `1`.
+
+A harder query was `difference between DFA and NFA`. Both methods placed the labeled page, `automata.pdf`, page 1, second. The subset construction page also uses both acronyms, so it shares important terms with the query even though page 1 answers the comparison more directly. This query counted toward Hit@3 and earned a reciprocal rank of `1/2`.
+
+### Metrics and results
+
+| Metric | What it measures | BM25 | TF-IDF |
+| --- | --- | ---: | ---: |
+| Hit@1 | Fraction of queries with a labeled page ranked first | 90.9% (20/22) | 90.9% (20/22) |
+| Hit@3 | Fraction of queries with a labeled page among the first three distinct pages | 100% (22/22) | 100% (22/22) |
+| MRR@10 | Mean reciprocal rank of the first labeled page among the top ten retrieved passages after deduplicating by page | 0.955 | 0.955 |
+
+For MRR, a first-place match earns `1`, a second-place match earns `1/2`, and a query with no labeled page in the retrieved results earns `0`. In this benchmark, both methods ranked the labeled page first for 20 queries and second for the other two. The mean was `(20 × 1 + 2 × 0.5) / 22 = 0.955` after rounding.
+
+Both methods tied on this benchmark. These metrics track the position of the first labeled page, so the scores can match even when the two methods order other passages differently. The benchmark uses a small set of original sample PDFs, so its scores describe performance on this collection.
+
+### Evaluate your own PDFs
+
+Put the PDFs you want to evaluate in a folder and create a JSON file of study queries. Label the relevant pages before running the evaluation so the expected results are independent of either ranking method. A query can have more than one relevant page.
+
+```json
+[
+  {
+    "query": "convert NFA to DFA with epsilon closure",
+    "relevant": [["automata.pdf", 2]]
+  }
+]
 ```
 
-The included query set is labeled against four original sample PDFs. A query entry has the form `{"query": "what is an inverted index?", "relevant": [["retrieval.pdf", 1]]}`. For each ranking method, the script takes the first ten passages, deduplicates them by source page in rank order, and reports Hit@1, Hit@3, and MRR@10. A missed query contributes zero to MRR.
+Use the exact PDF filenames in the labels. Then run:
 
-The demo measures whether the pipeline works on a small controlled collection. See [Evaluation results](EVALUATION.md) for the measured results and limitations.
+```sh
+python evaluate.py --pdf-dir path/to/pdfs --queries path/to/queries.json
+```
