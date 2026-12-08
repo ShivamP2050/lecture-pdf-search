@@ -19,6 +19,7 @@ The index lives in memory and is cleared when the server stops. Uploads are limi
 
 ## Implementation
 
+- See [Implementation details](docs/IMPLEMENTATION.md) for the PDF processing pipeline, inverted index, ranking formulas, and evaluation design.
 - `search.py` uses pypdf to extract PDF text and preserves physical page boundaries. It creates passages of up to 120 whitespace-delimited words with 25 words of overlap. Tokenization case-folds and normalizes Unicode, then keeps alphanumeric tokens.
 - `SearchIndex` stores an inverted index of term frequencies. BM25 uses k1 = 1.5 and b = 0.75. The TF-IDF baseline uses logarithmic term frequency, smoothed inverse document frequency, and cosine similarity. The interface returns up to ten matching passages.
 - `app.py` serves the local HTTP endpoints and keeps the shared in-memory index. `index.html` provides PDF upload, ranking selection, and passage browsing without a frontend build step.
